@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Flowchart Stepper</title>
+<style>
+:root{--bg:#f6f4ee;--card:#fff;--ink:#1d2a33;--mut:#5b6b75;--line:#d9d6cb;--acc:#0b6e8a;--accbg:#dff1f6;--cur:#ffe39a;--ok:#17803d;--warn:#8a5a00;--warnbg:#fff2cf;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1a20;--card:#17252d;--ink:#e8eef1;--mut:#9fb0b9;--line:#2c3e48;--acc:#5cc3de;--accbg:#173843;--cur:#7a5d12;--ok:#5ed08a;--warn:#f1c86b;--warnbg:#3b2f10}}
+:root[data-theme="dark"]{--bg:#0f1a20;--card:#17252d;--ink:#e8eef1;--mut:#9fb0b9;--line:#2c3e48;--acc:#5cc3de;--accbg:#173843;--cur:#7a5d12;--ok:#5ed08a;--warn:#f1c86b;--warnbg:#3b2f10}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",Verdana,system-ui,sans-serif}
+header,main{max-width:1100px;margin:auto;padding:0 18px}
+header{padding-top:20px}
+h1{font:800 28px/1.15 Georgia,serif;margin:0 0 6px}
+header p{margin:0 0 10px;color:var(--mut)}
+.key{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--mut);margin:6px 0 12px}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 14px}
+nav button{border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:18px;padding:5px 12px;font:600 14px inherit;font-family:inherit;cursor:pointer}
+nav button.on{background:var(--acc);border-color:var(--acc);color:var(--card)}
+.grid{display:grid;grid-template-columns:minmax(260px,380px) 1fr;gap:16px;padding-bottom:40px}
+@media(max-width:780px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px}
+.card h2{font:700 18px Georgia,serif;margin:0 0 8px}
+svg{width:100%;height:auto;display:block}
+.nd{fill:var(--card);stroke:var(--ink);stroke-width:1.6}
+.nd.cur{fill:var(--cur)}
+.tx{fill:var(--ink);font:12.5px "Segoe UI",Verdana,sans-serif;text-anchor:middle}
+.ed{stroke:var(--ink);stroke-width:1.4;fill:none}
+.lb{fill:var(--acc);font:700 12px "Segoe UI",sans-serif}
+.ins{display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin-bottom:10px}
+.ins label{font-size:14px;color:var(--mut);display:block}
+.ins input{width:110px;padding:6px 8px;font:16px inherit;border:2px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.btn{border:2px solid var(--acc);background:transparent;color:var(--acc);border-radius:6px;padding:7px 14px;font:700 15px inherit;font-family:inherit;cursor:pointer}
+.btn.fill{background:var(--acc);color:var(--card)}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.out{font:700 18px Consolas,"Courier New",monospace;min-height:28px;padding:8px 12px;background:var(--accbg);border-radius:6px}
+.wrap{overflow-x:auto;max-height:340px;overflow-y:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border:1px solid var(--line);padding:4px 8px;text-align:left;white-space:nowrap}
+th{background:var(--accbg);position:sticky;top:0}
+tr.last td{background:var(--cur)}
+.note{background:var(--warnbg);color:var(--ink);border-left:5px solid var(--warn);padding:8px 12px;border-radius:4px;margin-top:10px;font-size:15px}
+.try{color:var(--mut);font-size:15px;margin:0 0 10px}
+</style>
+</head>
+<body>
+<header>
+<h1>Flowchart Stepper</h1>
+<p>Pick an example, enter a value, and press Step. The yellow shape is the one that runs next. Watch the variables change in the trace table.</p>
+<div class="key"><span>Oval: start or stop</span><span>Parallelogram: input or output</span><span>Rectangle: process</span><span>Diamond: decision (Yes/No)</span></div>
+</header>
+<main>
+<nav id="tabs"></nav>
+<div class="grid">
+<div class="card"><h2 id="ttl"></h2><div id="chart"></div></div>
+<div>
+<div class="card"><div class="ins" id="ins"></div><p class="try" id="try"></p>
+<div class="btns"><button class="btn fill" id="st">Step</button><button class="btn" id="run">Auto-run</button><button class="btn" id="rs">Reset</button></div>
+<div class="out" id="out"></div><div class="note" id="note" hidden></div></div>
+<div class="card"><h2>Trace table</h2><div class="wrap"><table id="tb"></table></div></div>
+</div></div>
+</main>
+<script>
+var E=[
+{n:'Even or odd',I:[['N','Number',7]],try:'Try 7, then 10.',N:[
+['s','Start'],['i','Input N','N=I.N'],['d','N MOD 2 = 0 ?','N%2==0',3,4],['o','Print EVEN',"'EVEN'",5],['o','Print ODD',"'ODD'"],['e','Stop']]},
+{n:'Leap year',I:[['yr','Year',2024]],try:'Try 1900, 2000 and 2024.',N:[
+['s','Start'],['i','Input yr','yr=I.yr'],['d','yr MOD 400 = 0 ?','yr%400==0',5,3],['d','(yr MOD 100 != 0)\nAND (yr MOD 4 = 0) ?','(yr%100!=0)&&(yr%4==0)',5,4],['o','Print Not Leap year',"'Not Leap year'",6],['o','Print Leap year',"'Leap year'"],['e','Stop']]},
+{n:'Celsius ↔ Fahrenheit',I:[['choice','Choice (1 = C→F, 2 = F→C)',1],['value','Temperature',100]],try:'Choice 1: 100 °C. Choice 2: 212 °F.',N:[
+['s','Start'],['i','Input choice','ch=I.choice'],['d','choice = 1 ?','ch==1',3,6],['i','Input C','C=I.value'],['p','F = 32 + (9/5) × C','F=32+(9/5)*C'],['o','Print F','F',9],['i','Input F','F=I.value'],['p','C = (5/9) × (F − 32)','C=(5/9)*(F-32)'],['o','Print C','C'],['e','Stop']]},
+{n:'Sum of 1 to N',I:[['N','N',5]],try:'Try N = 4, then N = 10.',N:[
+['s','Start'],['i','Read N','N=I.N'],['p','S = 0\ni = 1','S=0;i=1'],['d','i > N ?','i>N',6,4],['p','S = S + i','S=S+i'],['p','i = i + 1','i=i+1',3],['o','Print S','S'],['e','Stop']]},
+{n:'Sum of 2, 4, 6 … n',I:[['n','n',8]],try:'Try n = 8. Then try n = 1 and see what happens.',N:[
+['s','Start'],['i','Read n','n=I.n'],['p','sum = 0\ni = 2','sum=0;i=2'],['p','sum = sum + i','sum=sum+i'],['p','i = i + 2','i=i+2'],['d','i ≤ n ?','i<=n',3,6],['o','Write sum','sum'],['e','Stop']],
+note:'The textbook chart adds first and checks later, so it always adds 2 once, even when n = 1.'},
+{n:'Fibonacci numbers',I:[['n','n',6]],try:'Try n = 6.',N:[
+['s','Start'],['i','Read n','n=I.n'],['p','F0 = 0\nF1 = 1','F0=0;F1=1'],['o','Write F0, F1','F0+", "+F1'],['p','i = 1','i=1'],['p','Fib = F0 + F1','Fib=F0+F1'],['o','Write Fib','Fib'],['p','F0 = F1','F0=F1'],['p','F1 = Fib','F1=Fib'],['p','i = i + 1','i=i+1'],['d','i < n ?','i<n',5,11],['e','Stop']],
+note:'The loop body runs once before the first check, so even n = 1 prints a third term. Try it.'},
+{n:'Count even and odd (1 to N)',I:[['N','N',7]],try:'Try N = 7. Even should be 3 and odd should be 4.',N:[
+['s','Start'],['i','Input N','N=I.N'],['p','even = 0, odd = 0\ni = 1','even=0;odd=0;i=1'],['d','i MOD 2 = 0 ?','i%2==0',4,5],['p','even = even + 1','even=even+1',6],['p','odd = odd + 1','odd=odd+1'],['p','i = i + 1','i=i+1'],['d','i ≤ N ?','i<=N',3,8],['o','Print even, odd','even+", "+odd'],['e','Stop']],
+note:'The textbook flowchart box says even = even + i, but its algorithm says to add 1. Counting needs + 1, so this page uses + 1.'}
+];
+var cur=0,S,tm=null,I={};
+var tabs=document.getElementById('tabs');
+E.forEach(function(e,k){var b=document.createElement('button');b.textContent=e.n;b.onclick=function(){pick(k)};tabs.appendChild(b)});
+function fmt(x){if(x===null||x===undefined)return '–';if(typeof x==='number'&&!Number.isInteger(x))return String(Math.round(x*100)/100);return String(x)}
+function ev(c){return new Function('v','I','with(v){return ('+c+')}')(S.v,I)}
+function ex(c){new Function('v','I','with(v){'+c+'}')(S.v,I)}
+function reset(){clearInterval(tm);tm=null;document.getElementById('run').textContent='Auto-run';
+ I={};E[cur].I.forEach(function(d){I[d[0]]=parseFloat(document.getElementById('in_'+d[0]).value)});
+ var names=[];E[cur].N.forEach(function(n){if(n[0]=='p'||n[0]=='i'){n[2].replace(/([A-Za-z_]\w*)\s*=(?!=)/g,function(m,a){if(names.indexOf(a)<0)names.push(a)})}});
+ S={at:0,v:{},names:names,out:[],rows:[],done:false};names.forEach(function(a){S.v[a]=null});draw()}
+function pick(k){cur=k;var e=E[k];
+ [].forEach.call(tabs.children,function(b,i){b.className=i==k?'on':''});
+ document.getElementById('ttl').textContent=e.n;document.getElementById('try').textContent=e.try;
+ var h='';e.I.forEach(function(d){h+='<div><label for="in_'+d[0]+'">'+d[1]+'</label><input id="in_'+d[0]+'" type="number" value="'+d[2]+'"></div>'});
+ var ins=document.getElementById('ins');ins.innerHTML=h;
+ [].forEach.call(ins.querySelectorAll('input'),function(x){x.oninput=reset});
+ var nt=document.getElementById('note');nt.hidden=!e.note;nt.textContent=e.note||'';
+ reset()}
+function step(){if(S.done)return;var N=E[cur].N,n=N[S.at],t=n[0],label=n[1].replace(/\n/g,'; '),nx=S.at+1;
+ try{
+ if(t=='i'||t=='p')ex(n[2]);
+ else if(t=='o'){S.out.push(fmt(ev(n[2])));label=label+' → '+S.out[S.out.length-1]}
+ else if(t=='d'){var r=ev(n[2]);label=label+' '+(r?'Yes':'No');nx=r?n[3]:n[4]}
+ else if(t=='e'){S.done=true}
+ if((t=='i'||t=='p'||t=='o')&&n[3]!==undefined)nx=n[3];
+ }catch(x){S.done=true;label='Error: '+x.message}
+ var snap={};S.names.forEach(function(a){snap[a]=S.v[a]});
+ S.rows.push({l:label,s:snap});
+ if(!S.done)S.at=nx;
+ if(S.rows.length>300){S.done=true}
+ draw()}
+function draw(){var N=E[cur].N,H=[],y=14,gap=30,cx=110,W=200,xr=cx+W/2,lane=0,P=[];
+ N.forEach(function(n,i){var h=n[0]=='d'?64:42;P.push({y:y+h/2,h:h});y+=h+gap});
+ var tot=y-gap+14,s='';
+ N.forEach(function(n,i){var p=P[i],cy=p.y,h=p.h,t=n[0],c=(!S.done&&S.at==i)||(S.done&&t=='e'&&S.at==i)?' cur':'',x0=cx-W/2,sh;
+  if(t=='s'||t=='e')sh='<rect class="nd'+c+'" x="'+x0+'" y="'+(cy-h/2)+'" width="'+W+'" height="'+h+'" rx="21"/>';
+  else if(t=='p')sh='<rect class="nd'+c+'" x="'+x0+'" y="'+(cy-h/2)+'" width="'+W+'" height="'+h+'"/>';
+  else if(t=='d')sh='<polygon class="nd'+c+'" points="'+cx+','+(cy-h/2)+' '+xr+','+cy+' '+cx+','+(cy+h/2)+' '+x0+','+cy+'"/>';
+  else sh='<polygon class="nd'+c+'" points="'+(x0+14)+','+(cy-h/2)+' '+xr+','+(cy-h/2)+' '+(xr-14)+','+(cy+h/2)+' '+x0+','+(cy+h/2)+'"/>';
+  var L=n[1].split('\n'),tx='<text class="tx" x="'+cx+'" y="'+(cy-(L.length-1)*8+4)+'">';
+  L.forEach(function(l,k){tx+='<tspan x="'+cx+'" dy="'+(k?16:0)+'">'+l.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</tspan>'});
+  s+=sh+tx+'</text>';
+  var T=[];if(n[0]=='e')return;
+  if(n[0]=='d'){T=[[n[3],'Yes'],[n[4],'No']]}else T=[[n[3]!==undefined?n[3]:i+1,'']];
+  T.forEach(function(e){var j=e[0],py=P[i],q=P[j];
+   if(j==i+1){var a=cy+h/2,b=P[j].y-P[j].h/2;s+='<path class="ed" d="M'+cx+','+a+' L'+cx+','+(b-1)+'" marker-end="url(#ar)"/>';if(e[1])s+='<text class="lb" x="'+(cx+6)+'" y="'+(a+15)+'">'+e[1]+'</text>'}
+   else{var lx=xr+16+lane*16;lane++;s+='<path class="ed" d="M'+xr+','+cy+' L'+lx+','+cy+' L'+lx+','+q.y+' L'+(xr+1)+','+q.y+'" marker-end="url(#ar)"/>';if(e[1])s+='<text class="lb" x="'+(xr+3)+'" y="'+(cy-5)+'">'+e[1]+'</text>'}})
+ });
+ var w=xr+16+lane*16+12;
+ document.getElementById('chart').innerHTML='<svg viewBox="0 0 '+w+' '+tot+'" role="img" aria-label="Flowchart"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor" style="color:var(--ink)"/></marker></defs>'+s+'</svg>';
+ var tb='<tr><th>#</th><th>Step</th>';S.names.forEach(function(a){tb+='<th>'+a+'</th>'});tb+='</tr>';
+ S.rows.forEach(function(r,k){tb+='<tr'+(k==S.rows.length-1?' class="last"':'')+'><td>'+(k+1)+'</td><td>'+r.l.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</td>';S.names.forEach(function(a){tb+='<td>'+fmt(r.s[a])+'</td>'});tb+='</tr>'});
+ document.getElementById('tb').innerHTML=tb;
+ var o=document.getElementById('out');o.textContent=S.out.length?'Output: '+S.out.join('   '):'Output appears here.';
+ document.getElementById('st').disabled=S.done;
+ var wr=document.querySelector('.wrap');wr.scrollTop=wr.scrollHeight}
+document.getElementById('st').onclick=step;
+document.getElementById('rs').onclick=reset;
+document.getElementById('run').onclick=function(){if(tm){clearInterval(tm);tm=null;this.textContent='Auto-run';return}
+ if(S.done)reset();var b=this;b.textContent='Pause';tm=setInterval(function(){step();if(S.done){clearInterval(tm);tm=null;b.textContent='Auto-run'}},650)};
+pick(0);
+</script>
+</body>
+</html>
